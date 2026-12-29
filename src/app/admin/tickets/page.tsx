@@ -36,7 +36,7 @@ export default async function AdminTickets({ searchParams }: { searchParams: Pro
         {quotas.map((row) => (
           <div key={row.id} className="card">
             <b>{row.name}</b>
-            <p className="muted">Exceptions {row.used} / {row.quota} · {row.active} lignes actives</p>
+            <p className="muted">Exceptions {row.used} / {row.quota} · {row.active} appareils actifs</p>
           </div>
         ))}
       </div>
@@ -45,7 +45,7 @@ export default async function AdminTickets({ searchParams }: { searchParams: Pro
           <div key={ticket.id} className="card">
             <b>{ticket.opener} · {ticket.status}</b>
             <p className="muted">{ticket.kind} · {ticket.reason}</p>
-            {ticket.new_mac ? <p className="muted">{ticket.old_mac ?? "—"} → {ticket.new_mac}</p> : null}
+            {ticket.old_mac ? <p className="muted">{ticket.old_mac}{ticket.new_mac ? ` → ${ticket.new_mac}` : ""}</p> : null}
             {ticket.status === "ouvert" || ticket.status === "escalade" ? (
               <form action="/api/tickets/decide" method="post" className="row">
                 <input type="hidden" name="ticketId" value={ticket.id} />

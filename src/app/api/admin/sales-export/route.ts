@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const mini = url.searchParams.get("mini") || "";
   const q = url.searchParams.get("q") || "";
   const rows = await sql<{ sold_at: string; kind: string; units: number; customer: string | null; line: string | null; seller: string; parent: string | null }>(
-    `select e.sold_at::text, e.kind, e.units, s.customer_name as customer, s.line_username as line, u.name as seller, p.name as parent
+    `select e.sold_at::text, e.kind, e.units, s.customer_name as customer, coalesce(s.device_mac, s.line_username) as line, u.name as seller, p.name as parent
      from sale_events e
      join resellers r on r.id = e.reseller_id
      join users u on u.id = r.user_id
@@ -25,12 +25,12 @@ export async function GET(request: Request) {
        and ($3 = '' or (e.sold_at at time zone 'Africa/Casablanca')::date = $3::date)
        and ($4 = '' or r.id::text = $4 or r.parent_reseller_id::text = $4)
        and ($5 = '' or r.id::text = $5)
-       and ($6 = '' or coalesce(s.customer_name, '') ilike '%' || $6 || '%' or coalesce(s.line_username, '') ilike '%' || $6 || '%')
+       and ($6 = '' or coalesce(s.customer_name, '') ilike '%' || $6 || '%' or coalesce(s.line_username, '') ilike '%' || $6 || '%' or coalesce(s.device_mac, '') ilike '%' || $6 || '%')
      order by e.sold_at desc
      limit 20000`,
     [user.tenantId, month, day, grossiste, mini, q],
   );
-  const csv = "\uFEFF" + ["date,grossiste,vendeur,client,ligne,type,mois", ...rows.map((row) =>
+  const csv = "\uFEFF" + ["date,grossiste,vendeur,client,appareil,type,mois", ...rows.map((row) =>
     [row.sold_at, row.parent ?? row.seller, row.seller, row.customer ?? "", row.line ?? "", row.kind, String(row.units)]
       .map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
   )].join("\n");

@@ -83,7 +83,7 @@ export function CommandDeck({ locale }: { locale: "fr" | "ar" }) {
           ref={input}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder={locale === "ar" ? "شكون ما خلصش؟" : "jdd 50 ligne l Karim"}
+          placeholder={locale === "ar" ? "فعّل جهازا" : "activer un appareil"}
           aria-label="Commande"
         />
         <button className="icon-btn" type="button" onClick={speak} aria-pressed={listening}>
@@ -94,7 +94,7 @@ export function CommandDeck({ locale }: { locale: "fr" | "ar" }) {
         </button>
       </form>
       <div className="hints">
-        {["chkoun ma khallsch?", "jdd ligne l Karim", "beIN à Casa"].map((hint) => (
+        {["activer un appareil", "chkoun ma khallsch?", "jdd appareil Karim", "beIN à Casa"].map((hint) => (
           <button key={hint} className="chip" type="button" onClick={() => { setQuestion(hint); void ask(hint); }}>
             {hint}
           </button>

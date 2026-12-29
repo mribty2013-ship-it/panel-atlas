@@ -32,6 +32,7 @@ yarn-error.log*
 
 # local demo database
 .pglite/
+.pglite.broken-*/
 
 # native client builds
 clients/windows/node_modules/

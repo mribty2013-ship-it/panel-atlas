@@ -19,7 +19,6 @@ export default async function ResellerPlus() {
     ...(macOn ? [["/reseller/transferts", "Transferts MAC"]] : []),
     ["/reseller/appareils", "Activer un appareil"],
     ["/simulateur", "Simulateur IA Player"],
-    ["/reseller/clients/new", t.newClient],
     ["/reseller/essais", t.trials],
     ["/reseller/lien", t.link],
     ["/reseller/credits", t.creditRequests],

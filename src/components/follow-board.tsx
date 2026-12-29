@@ -53,6 +53,7 @@ export async function FollowBoard({
           return (
             <div className="card" key={row.id}>
               <b>{row.customer_name}</b>
+              <div className="muted">{row.line_username}</div>
               <div className="muted">
                 {row.customer_phone} · {row.seller}
               </div>

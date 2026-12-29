@@ -46,9 +46,10 @@ export default async function ResellerHome() {
         sales={formatInt(Number(yesterday?.n ?? 0), locale)}
         expiring={formatInt(Number(expiring?.n ?? 0), locale)}
         owed={formatMad(owed, locale)}
-        tip={Number(expiring?.n ?? 0) > 0 ? "Relancez les lignes qui expirent aujourd'hui." : "Proposez un essai aux clients calmes."}
+        tip={Number(expiring?.n ?? 0) > 0 ? "Relancez les appareils qui expirent aujourd'hui." : "Proposez un essai aux clients calmes."}
       />
       {overdue.blocked ? <div className="banner">{t.overdueBlock}</div> : overdue.warn ? <div className="banner">{t.overdueWarn}</div> : null}
+      <p><Link className="btn" href="/reseller/appareils">Activer un appareil IA Player</Link></p>
       <div className="home-split">
         <CommandDeck locale={locale} />
         <div className="grid">

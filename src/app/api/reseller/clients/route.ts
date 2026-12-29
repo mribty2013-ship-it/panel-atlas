@@ -5,12 +5,14 @@ import { createSale } from "@/lib/sales";
 import { macTransferEnabled } from "@/lib/mac-access";
 import { normalizeMac } from "@/lib/mac";
 import { MacTransferError, transferMacLine } from "@/lib/mac-transfer";
+import { classicLinesEnabled } from "@/lib/classic-lines";
 
 export async function POST(request: Request) {
   const blocked = assertSameOrigin(request);
   if (blocked) return blocked;
   const user = await getSessionUser();
   if (!user || user.role !== "reseller" || !user.resellerId) return redirectTo("/");
+  if (!(await classicLinesEnabled(user.tenantId))) return redirectTo("/reseller/appareils");
   const form = await request.formData();
   const login = textField(form, "login").toLowerCase();
   const rawMac = textField(form, "deviceMac");

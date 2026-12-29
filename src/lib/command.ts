@@ -18,20 +18,20 @@ function fold(value: string): string {
 async function scopedLines(input: { role: string; tenantId: string | null; resellerId: string | null }, name: string) {
   if (input.role === "admin" && input.tenantId) {
     return sql<{ id: string; customer_name: string; line_username: string; status: string; phone: string | null }>(
-      `select s.id, s.customer_name, s.line_username, s.status, s.customer_phone as phone
+      `select s.id, s.customer_name, coalesce(s.device_mac, s.line_username) as line_username, s.status, s.customer_phone as phone
        from subscriptions s
-       where s.tenant_id = $1 and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%')
+       where s.tenant_id = $1 and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%' or coalesce(s.device_mac, '') ilike '%' || $2 || '%')
        order by s.customer_name limit 5`,
       [input.tenantId, name],
     );
   }
   if (input.role === "reseller" && input.resellerId) {
     return sql<{ id: string; customer_name: string; line_username: string; status: string; phone: string | null }>(
-      `select s.id, s.customer_name, s.line_username, s.status, s.customer_phone as phone
+      `select s.id, s.customer_name, coalesce(s.device_mac, s.line_username) as line_username, s.status, s.customer_phone as phone
        from subscriptions s
        join resellers r on r.id = s.reseller_id
        where (s.reseller_id = $1 or r.parent_reseller_id = $1)
-         and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%')
+         and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%' or coalesce(s.device_mac, '') ilike '%' || $2 || '%')
        order by s.customer_name limit 5`,
       [input.resellerId, name],
     );
@@ -65,10 +65,20 @@ export async function runCommand(input: {
   resellerId: string | null;
 }): Promise<CommandResult> {
   const q = fold(input.question);
+  const wantsActivate = q.includes("activ") || q.includes("appareil") || q.includes("mac");
   const wantsRenew = /\b(jdd|renew|renouv|جدد)\b/.test(q) || q.includes("jdd");
   const wantsSuspend = /\b(suspend|bloqu|wa9ef|وقف)\b/.test(q);
   const wantsUnpaid = q.includes("khall") || q.includes("impay") || q.includes("ما خلص") || q.includes("chkoun ma");
   const wantsAlert = q.includes("bein") || q.includes("chaine") || q.includes("alerte") || q.includes("coup");
+
+  if (wantsActivate && !wantsRenew && !wantsSuspend && input.role === "reseller") {
+    return {
+      answer: "Pour créer un client, activez l'appareil IA Player : MAC, clé, puis formule.",
+      cards: [{ title: "Activer un appareil", value: "MAC + clé", hint: "Les crédits sont déduits à l'activation", href: "/reseller/appareils" }],
+      actionId: null,
+      actionLabel: null,
+    };
+  }
 
   if (wantsUnpaid && (input.role === "admin" || input.role === "reseller")) {
     const rows = await collectionRows({
@@ -119,8 +129,8 @@ export async function runCommand(input: {
       return {
         answer:
           kind === "renew"
-            ? `Je peux renouveler la ligne de ${line.customer_name} pour 1 mois. Confirmez pour débiter le crédit.`
-            : `Je peux suspendre la ligne de ${line.customer_name}. Confirmez pour l'appliquer.`,
+            ? `Je peux renouveler l'appareil de ${line.customer_name} pour 1 mois. Confirmez pour débiter le crédit.`
+            : `Je peux suspendre l'appareil de ${line.customer_name}. Confirmez pour l'appliquer.`,
         cards: [
           { title: line.customer_name, value: line.line_username, hint: line.status },
           { title: "Téléphone", value: line.phone ?? "—", hint: "WhatsApp depuis la fiche client" },
@@ -131,7 +141,7 @@ export async function runCommand(input: {
     }
     if (lines.length > 1) {
       return {
-        answer: "Plusieurs lignes correspondent. Précisez le nom.",
+        answer: "Plusieurs appareils correspondent. Précisez le nom.",
         cards: lines.map((line) => ({ title: line.customer_name, value: line.line_username, hint: line.status })),
         actionId: null,
         actionLabel: null,
@@ -149,7 +159,7 @@ export async function runCommand(input: {
     }
     const follow = await followCounts(kind, input.resellerId, input.tenantId);
     return {
-      answer: `${follow.soon} ligne(s) expirent sous ${follow.days} jours.`,
+      answer: `${follow.soon} appareil(s) expirent sous ${follow.days} jours.`,
       cards: [
         { title: "Bientôt", value: String(follow.soon), href: input.role === "admin" ? "/admin/relances" : "/reseller/relances" },
         { title: "Expirées", value: String(follow.expired) },

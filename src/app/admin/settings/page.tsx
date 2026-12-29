@@ -26,6 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const result = test ? await (await getConnector(tenantId)).testConnection() : null;
   const platformDefault = platformPanelDefault();
   const macOn = await tenantMacTransferOn(tenantId);
+  const classicOn = tenantId ? (await readTenantSetting(tenantId, "classic_lines_enabled")) === "1" : false;
   const playerCode = tenantId
     ? ((await sql<{ player_code: string | null }>("select player_code from tenants where id = $1", [tenantId]))[0]?.player_code ?? "")
     : "";
@@ -92,6 +93,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <button className="btn secondary" type="submit">Renouveler la clé</button>
         </form>
       </div>
+      <form className="card" action="/api/admin/classic-lines" method="post" style={{ marginTop: 12 }}>
+        <h2>Lignes classiques</h2>
+        <p className="muted">Option avancée, désactivée par défaut. Le parcours normal est l&apos;appareil IA Player.</p>
+        <label className="row">
+          <input type="checkbox" name="classicLines" value="1" defaultChecked={classicOn} />
+          Autoriser les lignes identifiant et mot de passe
+        </label>
+        <p className="muted">État actuel : {classicOn ? "activé" : "désactivé"}.</p>
+        <button className="btn" type="submit">Enregistrer les lignes classiques</button>
+      </form>
       <form className="card" action="/api/admin/mac-settings" method="post" style={{ marginTop: 12 }}>
         <h2>Transfert de MAC</h2>
         <p className="muted">

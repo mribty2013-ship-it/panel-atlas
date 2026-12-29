@@ -88,14 +88,14 @@ export async function followList(
         ? `(s.status <> 'active' or s.expires_at < now())`
         : `s.status = 'active' and s.expires_at >= now() + (${dayParam} || ' days')::interval`;
   return sql<FollowRow>(
-    `select s.id, s.customer_name, s.customer_phone, s.line_username, s.status, s.expires_at::text,
+    `select s.id, s.customer_name, s.customer_phone, coalesce(s.device_mac, s.line_username) as line_username, s.status, s.expires_at::text,
             u.name as seller, s.reseller_id
      from subscriptions s
      join resellers r on r.id = s.reseller_id
      join users u on u.id = r.user_id
      where ${scope}
        and ${clause}
-       and (${queryParam} = '' or s.customer_name ilike '%' || ${queryParam} || '%' or s.line_username ilike '%' || ${queryParam} || '%' or coalesce(s.customer_phone, '') ilike '%' || ${queryParam} || '%')
+       and (${queryParam} = '' or s.customer_name ilike '%' || ${queryParam} || '%' or s.line_username ilike '%' || ${queryParam} || '%' or coalesce(s.device_mac, '') ilike '%' || ${queryParam} || '%' or coalesce(s.customer_phone, '') ilike '%' || ${queryParam} || '%')
      order by s.expires_at
      limit 60`,
     params,

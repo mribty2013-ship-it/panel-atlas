@@ -38,13 +38,14 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     id: string;
     customer_name: string;
     line_username: string;
+    device_mac: string | null;
     state: string | null;
     reason: string | null;
     since_at: string | null;
     channel_name: string | null;
     connections: number | null;
   }>(
-    `select s.id, s.customer_name, s.line_username,
+    `select s.id, s.customer_name, s.line_username, s.device_mac,
             case
               when s.status = 'suspended' then 'suspended'
               when s.status = 'expired' or s.expires_at < now() then 'expired'
@@ -74,7 +75,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
            or s.line_username like 'sante.%'
            or s.line_username in ('casa.client', 'relance.casa.1', 'demo.client')
          )
-         or $2 <> '' and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%')
+         or $2 <> '' and (s.customer_name ilike '%' || $2 || '%' or s.line_username ilike '%' || $2 || '%' or coalesce(s.device_mac, '') ilike '%' || $2 || '%')
        )
      order by case
        when coalesce(h.state, s.status) in ('channel_down', 'max_connections', 'banned_device', 'banned_ip', 'app_blocked', 'isp_dns', 'bad_credentials') then 0
@@ -91,8 +92,8 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
      order by created_at desc limit 20`,
     [user!.resellerId],
   );
-  const reports = await sql<{ id: string; message: string; channel_name: string | null; customer_name: string; line_username: string }>(
-    `select c.id, c.message, c.channel_name, s.customer_name, s.line_username
+  const reports = await sql<{ id: string; message: string; channel_name: string | null; customer_name: string; line_username: string; device_mac: string | null }>(
+    `select c.id, c.message, c.channel_name, s.customer_name, s.line_username, s.device_mac
      from customer_reports c join subscriptions s on s.id = c.subscription_id
      where c.reseller_id = $1 and c.status = 'open'
      order by c.created_at desc limit 20`,
@@ -117,8 +118,8 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
         </div>
       ))}
       <form method="get" className="row" style={{ marginTop: 12 }}>
-        <label className="field">Chercher un client<input name="q" defaultValue={q} placeholder="Nom ou identifiant" /></label>
-        <button className="btn secondary" type="submit">Voir la ligne</button>
+        <label className="field">Chercher un client<input name="q" defaultValue={q} placeholder="Nom ou MAC" /></label>
+        <button className="btn secondary" type="submit">Voir l&apos;appareil</button>
       </form>
       <div className="grid">
         {incidents.map((row) => (
@@ -135,7 +136,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
           <h2>Signalements clients</h2>
           <ul>
             {reports.map((row) => (
-              <li key={row.id}>{row.customer_name} · {row.line_username} · {row.channel_name ?? "—"} · {row.message}</li>
+              <li key={row.id}>{row.customer_name} · {row.device_mac ?? row.line_username} · {row.channel_name ?? "—"} · {row.message}</li>
             ))}
           </ul>
         </div>
@@ -144,7 +145,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
         {rows.map((row) => (
           <article className="card" key={row.id}>
             <b>{row.customer_name}</b>
-            <div className="muted">{row.line_username}</div>
+            <div className="muted">{row.device_mac ?? row.line_username}</div>
             <div>{labelState(row.state)} · {row.reason ?? "Pas encore contrôlée"}</div>
             <div className="muted">Depuis {row.since_at?.slice(0, 16).replace("T", " ") ?? "—"} · {row.channel_name ?? "—"} · {row.connections ?? 0} conn.</div>
             <div className="row" style={{ marginTop: 8 }}>

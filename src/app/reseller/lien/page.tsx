@@ -16,7 +16,7 @@ export default async function ResellerLinkPage() {
     <>
       <h1>{t.link}</h1>
       <div className="card">
-        <p className="muted">Ce lien est privé. Lui seul rattache un nouveau client à votre compte.</p>
+        <p className="muted">Ce lien est privé. Le client installe IA Player, note son MAC, puis l&apos;envoie ici. Lui seul rattache ce MAC à votre compte.</p>
         {row?.signup_revoked ? <p className="error">Lien révoqué. Régénérez-en un pour rouvrir les inscriptions.</p> : null}
         {row && !row.signup_revoked ? <ShareLink path={`/i/${row.signup_token}`} label={t.copy} whatsapp={t.shareWhatsapp} /> : null}
         <form action="/api/reseller/link" method="post" className="row" style={{ marginTop: 12 }}>

@@ -80,7 +80,7 @@ export async function openTicket(input: {
   let newMac = input.newMac ?? null;
   if (input.kind === "mac_exception") {
     newMac = normalizeMac(input.newMac ?? "");
-    if (!newMac || !input.subscriptionId) throw new Error("MAC ou ligne manquant.");
+    if (!newMac || !input.subscriptionId) throw new Error("MAC ou appareil manquant.");
   }
   const assignee = input.parentResellerId;
   const status: TicketStatus = assignee ? "ouvert" : "escalade";

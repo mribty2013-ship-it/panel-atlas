@@ -17,10 +17,15 @@ IA Player :
 
 Le panneau :
 
-1. Le revendeur ouvre « Activer un appareil », saisit le MAC et la clé, choisit la formule, puis active.
+1. Chaque client est un appareil IA Player. Le revendeur ouvre « Activer un appareil », saisit ou scanne le MAC et la clé, choisit la formule, puis active.
 2. Les crédits sont déduits selon les règles habituelles.
-3. La ligne est liée à ce MAC et appartient à ce revendeur.
-4. L'expiration, la suspension et le transfert de MAC s'appliquent ensuite. Le transfert de MAC reste derrière l'interrupteur administrateur, désactivé par défaut. Un ancien MAC transféré ne reçoit plus d'accès.
+3. L'appareil est lié à ce MAC et appartient à ce revendeur. La fiche client montre le MAC, la plateforme, la version et la dernière vue.
+4. Le renouvellement, la suspension, l'essai, la santé et les tickets portent sur cet appareil. Un essai demande aussi le MAC et la clé.
+5. Le lien revendeur et la mini-boutique demandent au client d'installer IA Player, de noter son MAC, puis d'envoyer ce MAC. Les téléchargements viennent de https://github.com/mribty2013-ship-it/vex-player-releases/releases.
+6. Les lignes identifiant et mot de passe restent une option avancée, désactivée par défaut, que l'administrateur peut activer par serveur.
+7. L'expiration, la suspension et le transfert de MAC s'appliquent ensuite. Le transfert de MAC reste derrière l'interrupteur administrateur, désactivé par défaut. Un ancien MAC transféré ne reçoit plus d'accès.
+
+L'API appareils `/api/v1/device/*` décrite plus bas est la version 1. Elle est figée : routes, champs, états et signature HMAC.
 
 ## Ce que l'administrateur donne à l'équipe IA Player
 
@@ -404,9 +409,11 @@ curl -sS -X POST "$BASE_URL/api/v1/device/status" \
 Le revendeur n'utilise pas cette API. Dans le panneau :
 
 1. Ouvrir « Activer un appareil ».
-2. Saisir le MAC et la clé affichés par IA Player.
+2. Saisir ou scanner le MAC et la clé affichés par IA Player.
 3. Vérifier que l'appareil est en attente.
 4. Saisir le nom et le téléphone du client, choisir la formule, activer.
+
+Le client peut aussi envoyer son MAC depuis le lien du revendeur. Ce MAC reste rattaché à ce revendeur. Un autre revendeur ne peut pas l'activer.
 
 Le téléphone sert les règles de propriété du client. Un client déjà lié à un autre revendeur est refusé.
 

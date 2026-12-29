@@ -3,6 +3,8 @@ import { getDict } from "@/lib/i18n";
 import { sql } from "@/lib/db";
 import { refreshExpired } from "@/lib/expiry";
 import { macTransferEnabledForLine } from "@/lib/mac-access";
+import { classicLinesEnabled } from "@/lib/classic-lines";
+import { platformLabel } from "@/lib/player-label";
 
 export default async function ClientHome({ searchParams }: { searchParams: Promise<{ signale?: string; mac?: string }> }) {
   await refreshExpired();
@@ -18,8 +20,9 @@ export default async function ClientHome({ searchParams }: { searchParams: Promi
       customer_name: string;
       device_mac: string | null;
       device_key: string | null;
+      tenant_id: string | null;
     }>(
-      `select id, status, expires_at::text, line_username, line_password, customer_name, device_mac, device_key
+      `select id, status, expires_at::text, line_username, line_password, customer_name, device_mac, device_key, tenant_id
        from subscriptions where customer_user_id = $1 order by created_at desc limit 1`,
       [user!.id],
     )
@@ -31,6 +34,13 @@ export default async function ClientHome({ searchParams }: { searchParams: Promi
   const reported = params.signale === "1";
   if (!sub) return <p>{t.noLine}</p>;
   const macOn = await macTransferEnabledForLine(sub.id);
+  const classic = await classicLinesEnabled(sub.tenant_id);
+  const device = (
+    await sql<{ platform: string; app_version: string | null; last_seen_at: string }>(
+      "select platform, app_version, last_seen_at::text from player_devices where subscription_id = $1",
+      [sub.id],
+    )
+  )[0];
   const days = Math.ceil((new Date(sub.expires_at).getTime() - Date.now()) / 86400000);
   return (
     <>
@@ -47,13 +57,15 @@ export default async function ClientHome({ searchParams }: { searchParams: Promi
         <p>
           {t.remaining}: {days}
         </p>
-        <p>
-          {t.lineUser}: {sub.line_username}
-        </p>
-        <p>
-          {t.linePass}: {sub.line_password}
-        </p>
-        {macOn && sub.device_mac ? <p>MAC: {sub.device_mac}</p> : null}
+        <p>MAC: {sub.device_mac ?? "—"}</p>
+        <p>{platformLabel(device?.platform)} · {device?.app_version ?? "—"}</p>
+        <p className="muted">Vu {device?.last_seen_at?.slice(0, 16).replace("T", " ") ?? "—"}</p>
+        {classic ? (
+          <>
+            <p>{t.lineUser}: {sub.line_username}</p>
+            <p>{t.linePass}: {sub.line_password}</p>
+          </>
+        ) : null}
         {macOn && sub.device_key ? <p>Clé appareil: {sub.device_key}</p> : null}
         <form action="/api/client/renew" method="post" className="row">
           <input type="hidden" name="subscriptionId" value={sub.id} />

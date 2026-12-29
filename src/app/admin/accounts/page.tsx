@@ -28,7 +28,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
      join resellers r on r.id = s.reseller_id
      join users u on u.id = r.user_id
      where s.tenant_id = $2
-       and ($1 = '' or s.customer_name ilike '%' || $1 || '%' or s.line_username ilike '%' || $1 || '%')
+       and ($1 = '' or s.customer_name ilike '%' || $1 || '%' or s.line_username ilike '%' || $1 || '%' or coalesce(s.device_mac, '') ilike '%' || $1 || '%')
      order by s.created_at desc
      limit 40`,
     [q, user?.tenantId],
@@ -51,7 +51,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           <thead>
             <tr>
               <th>{t.name}</th>
-              <th>{t.lineUser}</th>
+              <th>Appareil</th>
               <th>{t.reseller}</th>
               <th>{t.status}</th>
               <th>{t.expiry}</th>
@@ -62,7 +62,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             {rows.map((row, index) => (
               <tr key={row.id}>
                 <td>{row.customer_name}</td>
-                <td>{row.line_username}{row.device_mac ? ` · ${row.device_mac}` : ""}</td>
+                <td>{row.device_mac ?? row.line_username}</td>
                 <td>{row.reseller}</td>
                 <td>{row.status === "active" ? t.active : row.status === "expired" ? t.expired : t.suspended}</td>
                 <td>{row.expires_at.slice(0, 10)}</td>

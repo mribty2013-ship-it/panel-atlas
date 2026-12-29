@@ -27,7 +27,7 @@ export default async function SalesDetail({
     seller: string;
     parent: string | null;
   }>(
-    `select e.sold_at::text, e.kind, e.units, s.customer_name as customer, s.line_username as line,
+    `select e.sold_at::text, e.kind, e.units, s.customer_name as customer, coalesce(s.device_mac, s.line_username) as line,
             u.name as seller, p.name as parent
      from sale_events e
      join resellers r on r.id = e.reseller_id
@@ -40,7 +40,7 @@ export default async function SalesDetail({
        and ($3 = '' or (e.sold_at at time zone 'Africa/Casablanca')::date = $3::date)
        and ($4 = '' or r.id::text = $4 or r.parent_reseller_id::text = $4)
        and ($5 = '' or r.id::text = $5)
-       and ($6 = '' or s.customer_name ilike '%' || $6 || '%' or s.line_username ilike '%' || $6 || '%')
+       and ($6 = '' or s.customer_name ilike '%' || $6 || '%' or s.line_username ilike '%' || $6 || '%' or coalesce(s.device_mac, '') ilike '%' || $6 || '%')
      order by e.sold_at desc
      limit 80`,
     [user?.tenantId, month, day, grossiste, mini, q],

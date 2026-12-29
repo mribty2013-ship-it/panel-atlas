@@ -1,6 +1,7 @@
 import { getSessionUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { grossisteQuota } from "@/lib/tickets";
+import { MacScanField } from "@/components/mac-scan-field";
 
 export default async function ResellerTickets({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await getSessionUser();
@@ -24,8 +25,8 @@ export default async function ResellerTickets({ searchParams }: { searchParams: 
         [user!.resellerId],
       )
     : [];
-  const mine = await sql<{ id: string; kind: string; status: string; reason: string; created_at: string }>(
-    `select id, kind, status, reason, created_at::text
+  const mine = await sql<{ id: string; kind: string; status: string; reason: string; created_at: string; old_mac: string | null }>(
+    `select id, kind, status, reason, created_at::text, old_mac
      from tickets where opener_user_id = $1 order by created_at desc limit 20`,
     [user!.id],
   );
@@ -36,7 +37,7 @@ export default async function ResellerTickets({ searchParams }: { searchParams: 
       {params.ok ? <p className="done">Demande enregistrée.</p> : null}
       {quota ? (
         <p className="muted">
-          Quota d&apos;exceptions ce mois : {quota.used} / {quota.quota} ({quota.active} lignes actives).
+          Quota d&apos;exceptions ce mois : {quota.used} / {quota.quota} ({quota.active} appareils actifs).
           {quota.quota === 0 ? " Aucune permission d'exception." : ""}
         </p>
       ) : (
@@ -51,6 +52,7 @@ export default async function ResellerTickets({ searchParams }: { searchParams: 
             <option value="credit">Crédits</option>
           </select>
         </label>
+        <MacScanField name="mac" />
         <label className="field">Motif<input name="reason" required minLength={8} /></label>
         <button className="btn" type="submit">Envoyer</button>
       </form>
@@ -60,7 +62,7 @@ export default async function ResellerTickets({ searchParams }: { searchParams: 
           <div key={ticket.id} className="card">
             <b>{ticket.opener}</b>
             <p className="muted">{ticket.kind} · {ticket.reason}</p>
-            {ticket.new_mac ? <p className="muted">{ticket.old_mac ?? "—"} → {ticket.new_mac}</p> : null}
+            {ticket.old_mac ? <p className="muted">{ticket.old_mac}{ticket.new_mac ? ` → ${ticket.new_mac}` : ""}</p> : null}
             <form action="/api/tickets/decide" method="post" className="row">
               <input type="hidden" name="ticketId" value={ticket.id} />
               <input name="comment" placeholder="Commentaire" />
@@ -77,6 +79,7 @@ export default async function ResellerTickets({ searchParams }: { searchParams: 
           <div key={ticket.id} className="card">
             <b>{ticket.status}</b>
             <p className="muted">{ticket.kind} · {ticket.reason}</p>
+            {ticket.old_mac ? <p className="muted">{ticket.old_mac}</p> : null}
           </div>
         ))}
       </div>

@@ -10,17 +10,18 @@ L'interface est en français, avec une option arabe. La monnaie est le dirham (D
 - Les prix baissent avec le volume mensuel. Paliers par défaut : 10 DH, puis 8 DH à partir de 10 000, puis 6 DH à partir de 20 000. L'administrateur peut les modifier globalement ou pour un revendeur.
 - Des règles de bonus calculent l'éligibilité. L'administrateur accorde ou refuse.
 - Chaque revendeur a un relevé mensuel exportable en CSV et en PDF. L'administrateur enregistre les paiements.
-- Chaque revendeur a un lien d'inscription. Le client crée son compte, le compte est attribué au revendeur, et les crédits sont débités.
+- Chaque client est un appareil IA Player. Le revendeur active l'appareil avec le MAC et la clé, choisit la formule, et les crédits sont débités.
+- Chaque revendeur a un lien privé. Le client y lit « Installez IA Player, notez votre MAC », télécharge la version de sa plateforme, puis envoie son MAC à ce revendeur.
 - Les comptes expirés passent en inactif.
 - Chaque client reste lié au vendeur qui l'a créé. Un autre vendeur ne peut pas le reprendre. Le propriétaire, ou le grossiste pour ses mini-grossistes, peut transférer un client, avec une trace dans le journal.
 - Le vendeur voit la santé de chaque ligne et reçoit une alerte si un client a une erreur de lecture. Le propriétaire suit les chaînes coupées ou instables.
 - Le connecteur serveur est interchangeable : adaptateur d'exemple par défaut, ou panneau compatible Xtream / XUI.one.
 - Le transfert de MAC est désactivé par défaut. L'administrateur l'active dans Réglages, pour tout le panneau ou par grossiste. Une ligne a droit à un transfert par an. Au-delà, le revendeur ouvre un ticket vers son grossiste, dans la limite d'un quota lié aux lignes actives. Le grossiste peut escalader vers l'administrateur.
-- IA Player s'enregistre auprès du panneau avec un MAC et une clé. Le revendeur active l'appareil depuis « Activer un appareil ». Le guide d'intégration est dans `docs/IA-Player-integration.md`.
+- IA Player s'enregistre auprès du panneau avec un MAC et une clé. L'API `/api/v1/device` est figée. Le revendeur active l'appareil depuis « Activer un appareil ». Les lignes identifiant et mot de passe restent une option avancée, désactivée par défaut. Le guide d'intégration est dans `docs/IA-Player-integration.md`.
 
 ## Données d'exemple
 
-La base de démonstration contient le propriétaire, des grossistes, des mini-grossistes et des clients. Un grossiste d'exemple dépasse 35 000 lignes sur le mois. Les identifiants de connexion ne sont pas écrits dans le dépôt.
+La base de démonstration contient le propriétaire, des grossistes, des mini-grossistes et des clients. Chaque client d'exemple est un appareil IA Player, avec un MAC, une plateforme et une version. Un grossiste d'exemple dépasse 35 000 lignes sur le mois. Les identifiants de connexion ne sont pas écrits dans le dépôt.
 
 Les comptes de démonstration sont initialisés par `scripts/seed-demo-logins.mjs`. Le script lit un mot de passe dans l'environnement, sinon il en génère un et l'affiche au lancement local. Une base déjà installée garde ses mots de passe tant que la variable correspondante n'est pas définie.
 

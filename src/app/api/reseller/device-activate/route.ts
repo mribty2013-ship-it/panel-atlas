@@ -30,6 +30,15 @@ export async function POST(request: Request) {
   if (device.status !== "pending") return redirectTo(`${back}&error=${encodeURIComponent("Cet appareil est déjà lié.")}`);
   const taken = await sql("select id from subscriptions where device_mac = $1 and status = 'active'", [device.mac]);
   if (taken.length > 0) return redirectTo(`${back}&error=${encodeURIComponent("Ce MAC est déjà actif.")}`);
+  const claim = (
+    await sql<{ reseller_id: string }>(
+      "select reseller_id from player_mac_claims where tenant_id = $1 and mac = $2 and status = 'open'",
+      [user.tenantId, device.mac],
+    )
+  )[0];
+  if (claim && claim.reseller_id !== user.resellerId) {
+    return redirectTo(`${back}&error=${encodeURIComponent("Ce MAC est rattaché à un autre vendeur.")}`);
+  }
   try {
     const login = `tv.${device.mac.replace(/:/g, "").toLowerCase()}.${randomBytes(2).toString("hex")}`;
     const sale = await createSale({
@@ -50,6 +59,11 @@ export async function POST(request: Request) {
       actor: { userId: user.id, role: user.role, isAdmin: false },
     });
     await bindPlayerDevice(user.tenantId, device.mac, sale.subscriptionId);
+    await sql("update subscriptions set device_label = 'IA Player' where id = $1", [sale.subscriptionId]);
+    await sql(
+      "update player_mac_claims set status = 'activated' where tenant_id = $1 and mac = $2 and reseller_id = $3",
+      [user.tenantId, device.mac, user.resellerId],
+    );
     await sql("update subscriptions set device_fingerprint = $1 where id = $2", [device.mac, sale.subscriptionId]);
     await audit(user.id, "player_activate", `Appareil ${device.mac} activé`, "subscription", sale.subscriptionId);
     (await cookies()).set("device_lookup", "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
