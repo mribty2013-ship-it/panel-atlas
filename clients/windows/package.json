@@ -1,0 +1,37 @@
+{
+  "name": "panel-atlas-windows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client Windows du Panel Atlas",
+  "main": "main.js",
+  "author": "Panel Atlas",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "ma.panelatlas.desktop",
+    "productName": "Panel Atlas",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "backend-url.txt"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "PanelAtlas-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

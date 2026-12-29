@@ -1,0 +1,15 @@
+{
+  "name": "panel-atlas-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client Android du Panel Atlas",
+  "scripts": {
+    "sync": "node sync-config.mjs && npx cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

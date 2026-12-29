@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel Atlas</title>
+    <style>
+      body { font-family: sans-serif; margin: 24px; background: #f4f1ea; color: #1c1915; }
+      input, button { font: inherit; width: 100%; padding: 12px; margin-top: 8px; box-sizing: border-box; }
+      button { background: #0f6e56; color: white; border: 0; border-radius: 999px; }
+    </style>
+  </head>
+  <body>
+    <h1>Panel Atlas</h1>
+    <p>Indiquez l'adresse du serveur, puis ouvrez l'application.</p>
+    <form id="form">
+      <input id="url" type="url" required placeholder="https://votre-serveur" />
+      <button type="submit">Ouvrir</button>
+    </form>
+    <script>
+      const saved = localStorage.getItem("panel_backend");
+      const input = document.getElementById("url");
+      if (saved) input.value = saved;
+      document.getElementById("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const url = input.value.trim().replace(/\/$/, "");
+        if (!/^https:\/\//.test(url)) {
+          alert("L'adresse doit commencer par https://");
+          return;
+        }
+        localStorage.setItem("panel_backend", url);
+        location.href = url + "/";
+      });
+    </script>
+  </body>
+</html>
