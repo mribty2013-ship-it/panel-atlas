@@ -21,7 +21,7 @@ Le panneau :
 2. Les crédits sont déduits selon les règles habituelles.
 3. L'appareil est lié à ce MAC et appartient à ce revendeur. La fiche client montre le MAC, la plateforme, la version et la dernière vue.
 4. Le renouvellement, la suspension, l'essai, la santé et les tickets portent sur cet appareil. Un essai demande aussi le MAC et la clé.
-5. Le lien revendeur et la mini-boutique demandent au client d'installer IA Player, de noter son MAC, puis d'envoyer ce MAC. Les téléchargements viennent de https://github.com/mribty2013-ship-it/vex-player-releases/releases.
+5. Le lien revendeur et la mini-boutique demandent au client d'installer IA Player, de noter son MAC, puis d'envoyer ce MAC. Les téléchargements Android viennent de la dernière version téléphone ou TV. Samsung Tizen et LG webOS viennent de la dernière release dont le tag commence par `smart-tv-`, fichiers `.wgt` et `.ipk`.
 6. Les lignes identifiant et mot de passe restent une option avancée, désactivée par défaut, que l'administrateur peut activer par serveur.
 7. L'expiration, la suspension et le transfert de MAC s'appliquent ensuite. Le transfert de MAC reste derrière l'interrupteur administrateur, désactivé par défaut. Un ancien MAC transféré ne reçoit plus d'accès.
 

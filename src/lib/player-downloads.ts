@@ -1,4 +1,4 @@
-const RELEASES = "https://api.github.com/repos/mribty2013-ship-it/vex-player-releases/releases?per_page=20";
+const RELEASES = "https://api.github.com/repos/mribty2013-ship-it/vex-player-releases/releases?per_page=100";
 export const RELEASES_PAGE = "https://github.com/mribty2013-ship-it/vex-player-releases/releases";
 
 export type PlayerDownload = {
@@ -10,7 +10,7 @@ export type PlayerDownload = {
 };
 
 type Asset = { name: string; browser_download_url: string };
-type Release = { tag_name: string; assets: Asset[] };
+type Release = { tag_name: string; published_at?: string; assets: Asset[] };
 
 let cache: { at: number; links: PlayerDownload[] } | null = null;
 
@@ -20,6 +20,27 @@ function pick(releases: Release[], test: (name: string) => boolean): { version: 
     if (asset) return { version: release.tag_name, href: asset.browser_download_url, file: asset.name };
   }
   return null;
+}
+
+function smartTvRank(tag: string): number[] | null {
+  const match = tag.trim().toLowerCase().match(/^smart-tv-v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)];
+}
+
+function latestSmartTv(releases: Release[]): Release[] {
+  return releases
+    .filter((release) => release.tag_name.toLowerCase().startsWith("smart-tv-"))
+    .sort((left, right) => {
+      const a = smartTvRank(left.tag_name);
+      const b = smartTvRank(right.tag_name);
+      if (a && b) {
+        for (let i = 0; i < 3; i += 1) {
+          if (a[i] !== b[i]) return b[i] - a[i];
+        }
+      }
+      return (right.published_at ?? "").localeCompare(left.published_at ?? "");
+    });
 }
 
 export async function playerDownloads(): Promise<PlayerDownload[]> {
@@ -36,8 +57,9 @@ export async function playerDownloads(): Promise<PlayerDownload[]> {
   }
   const phone = pick(releases, (name) => name.endsWith(".apk") && name.includes("phone"));
   const tv = pick(releases, (name) => name.endsWith(".apk") && (name.includes("-tv.") || name.includes("-tv-")));
-  const tizen = pick(releases, (name) => name.endsWith(".wgt") || name.includes("tizen"));
-  const webos = pick(releases, (name) => name.endsWith(".ipk") || name.includes("webos"));
+  const smartTv = latestSmartTv(releases);
+  const tizen = pick(smartTv, (name) => name.endsWith(".wgt"));
+  const webos = pick(smartTv, (name) => name.endsWith(".ipk"));
   const links: PlayerDownload[] = [
     { platform: "android", label: "Android téléphone", version: phone?.version ?? null, href: phone?.href ?? RELEASES_PAGE, file: phone?.file ?? null },
     { platform: "android_tv", label: "Android TV / box TV", version: tv?.version ?? null, href: tv?.href ?? RELEASES_PAGE, file: tv?.file ?? null },
