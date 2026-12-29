@@ -22,13 +22,16 @@ export type SessionUser = {
 const COOKIE = "panel_session";
 const SESSION_DAYS = 14;
 
-export async function login(loginName: string, password: string): Promise<SessionUser | "totp" | null> {
-  const recent = await sql<{ n: string }>(
-    `select count(*)::text as n from login_attempts
+export async function login(loginName: string, password: string, ip = ""): Promise<SessionUser | "totp" | null> {
+  const recent = await sql<{ same_ip: string; total: string }>(
+    `select
+       count(*) filter (where ip = $2)::text as same_ip,
+       count(*)::text as total
+     from login_attempts
      where login = $1 and attempted_at > now() - interval '15 minutes'`,
-    [loginName],
+    [loginName, ip],
   );
-  if (Number(recent[0]?.n ?? 0) >= 8) return null;
+  if (Number(recent[0]?.same_ip ?? 0) >= 8 || Number(recent[0]?.total ?? 0) >= 30) return null;
 
   const rows = await sql<{
     id: string;
@@ -42,9 +45,11 @@ export async function login(loginName: string, password: string): Promise<Sessio
   }>("select id, login, password_hash, role, name, status, totp_enabled, is_platform from users where login = $1", [loginName]);
   const user = rows[0];
   if (!user || user.status !== "active" || !verifyPassword(password, user.password_hash)) {
-    await sql("insert into login_attempts (login) values ($1)", [loginName]);
+    await sql("insert into login_attempts (login, ip) values ($1, $2)", [loginName, ip]);
     return null;
   }
+
+  await sql("delete from login_attempts where login = $1 and ip = $2", [loginName, ip]);
 
   if (!user.is_platform) {
     const tenant = await sql<{ status: string; trial_ends_at: string | null; paid_until: string | null }>(

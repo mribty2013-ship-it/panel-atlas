@@ -24,6 +24,7 @@ export default async function PublicStore({ params }: { params: Promise<{ token:
         <form action="/api/boutique/renew" method="post">
           <input type="hidden" name="token" value={token} />
           <label className="field">Identifiant de ligne<input name="username" required /></label>
+          <label className="field">Mot de passe de la ligne<input name="password" type="password" required /></label>
           <label className="field">Formule
             <select name="planId">{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name_fr}</option>)}</select>
           </label>
