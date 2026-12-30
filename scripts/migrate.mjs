@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 import { seedDemoLogins } from "./seed-demo-logins.mjs";
+import { lockProductionDemo, productionLockEnabled } from "./production-lock.mjs";
 
 const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
@@ -31,10 +32,11 @@ try {
       throw error;
     }
   }
-  await seedDemoLogins(
-    async (text, params = []) => (await client.query(text, params)).rows,
-    { printGenerated: process.env.SEED_DEMO_PRINT === "1" },
-  );
+  const query = async (text, params = []) => (await client.query(text, params)).rows;
+  if (!productionLockEnabled()) {
+    await seedDemoLogins(query, { printGenerated: process.env.SEED_DEMO_PRINT === "1" });
+  }
+  await lockProductionDemo(query);
 } finally {
   await client.end();
 }

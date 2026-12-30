@@ -23,15 +23,19 @@ const COOKIE = "panel_session";
 const SESSION_DAYS = 14;
 
 export async function login(loginName: string, password: string, ip = ""): Promise<SessionUser | "totp" | null> {
-  const recent = await sql<{ same_ip: string; total: string }>(
+  const recent = await sql<{ same_ip: string; total: string; ip_total: string }>(
     `select
-       count(*) filter (where ip = $2)::text as same_ip,
-       count(*)::text as total
+       count(*) filter (where login = $1 and ip = $2)::text as same_ip,
+       count(*) filter (where login = $1)::text as total,
+       count(*) filter (where ip = $2)::text as ip_total
      from login_attempts
-     where login = $1 and attempted_at > now() - interval '15 minutes'`,
+     where attempted_at > now() - interval '15 minutes'
+       and (login = $1 or ip = $2)`,
     [loginName, ip],
   );
-  if (Number(recent[0]?.same_ip ?? 0) >= 8 || Number(recent[0]?.total ?? 0) >= 30) return null;
+  if (Number(recent[0]?.same_ip ?? 0) >= 8 || Number(recent[0]?.total ?? 0) >= 30 || Number(recent[0]?.ip_total ?? 0) >= 20) {
+    return null;
+  }
 
   const rows = await sql<{
     id: string;
@@ -42,9 +46,10 @@ export async function login(loginName: string, password: string, ip = ""): Promi
     status: string;
     totp_enabled: boolean;
     is_platform: boolean;
-  }>("select id, login, password_hash, role, name, status, totp_enabled, is_platform from users where login = $1", [loginName]);
+    must_setup: boolean;
+  }>("select id, login, password_hash, role, name, status, totp_enabled, is_platform, must_setup from users where login = $1", [loginName]);
   const user = rows[0];
-  if (!user || user.status !== "active" || !verifyPassword(password, user.password_hash)) {
+  if (!user || user.status !== "active" || user.must_setup || !verifyPassword(password, user.password_hash)) {
     await sql("insert into login_attempts (login, ip) values ($1, $2)", [loginName, ip]);
     return null;
   }

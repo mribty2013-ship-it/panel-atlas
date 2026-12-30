@@ -86,10 +86,12 @@ async function openLocal(): Promise<PGlite> {
       });
     }
     const { seedDemoLogins } = await import("../../scripts/seed-demo-logins.mjs");
-    await seedDemoLogins(
-      async (text: string, params: unknown[] = []) => (await db.query(text, params)).rows,
-      { printGenerated: process.env.NODE_ENV !== "production" },
-    );
+    const { lockProductionDemo, productionLockEnabled } = await import("../../scripts/production-lock.mjs");
+    const query = async (text: string, params: unknown[] = []) => (await db.query(text, params)).rows;
+    if (!productionLockEnabled()) {
+      await seedDemoLogins(query, { printGenerated: process.env.NODE_ENV !== "production" });
+    }
+    await lockProductionDemo(query);
     return db;
   } catch (error) {
     await db.close().catch(() => undefined);

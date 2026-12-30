@@ -21,6 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label className="field">{t.password}<input name="password" type="password" autoComplete="current-password" required /></label>
           <button className="btn" type="submit">{t.enter}</button>
         </form>
+        <p><Link href="/setup">Première connexion super-admin</Link></p>
         <p><Link href="/">{t.backHome}</Link></p>
       </div>
     </div>

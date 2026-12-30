@@ -1,4 +1,4 @@
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, startSession } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/csrf";
 import { sql } from "@/lib/db";
 import { redirectTo, textField } from "@/lib/http";
@@ -12,6 +12,17 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const id = textField(form, "id");
   const action = textField(form, "action");
+  if (action === "sample") {
+    const admin = (
+      await sql<{ id: string }>(
+        "select id from users where login = 'admin' and role = 'admin' and is_platform = false and status = 'active'",
+      )
+    )[0];
+    if (!admin) return redirectTo("/plateforme");
+    await startSession(admin.id);
+    await audit(user.id, "tenant", "Ouverture des données d'exemple", "user", admin.id);
+    return redirectTo("/admin");
+  }
   if (action === "suspend") await sql("update tenants set status = 'suspended' where id = $1", [id]);
   else if (action === "activate") await sql("update tenants set status = 'active', paid_until = (timezone('Africa/Casablanca', now()))::date + 30 where id = $1", [id]);
   else if (action === "plan") {

@@ -19,6 +19,10 @@ export default async function PlatformHome() {
   return (
     <>
       <h1>Locataires</h1>
+      <form action="/api/plateforme/tenant" method="post">
+        <input type="hidden" name="action" value="sample" />
+        <button className="btn" type="submit">Voir les données d&apos;exemple</button>
+      </form>
       <div className="grid">
         {rows.map((tenant) => (
           <article className="card" key={tenant.id}>
