@@ -14,10 +14,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     )
   )[0];
   if (!row?.receipt_bytes || !row.receipt_mime) return new Response("not found", { status: 404 });
+  const sameTenant = user.tenantId != null && user.tenantId === row.tenant_id;
   const allowed =
-    (user.role === "admin" && !user.isPlatform && user.tenantId === row.tenant_id) ||
-    user.resellerId === row.reseller_id ||
-    (user.resellerId === row.parent_reseller_id && user.tenantId === row.tenant_id);
+    (user.role === "admin" && !user.isPlatform && sameTenant) ||
+    (user.role === "reseller" && user.resellerId != null && user.resellerId === row.reseller_id && sameTenant) ||
+    (user.role === "reseller" &&
+      user.resellerId != null &&
+      row.parent_reseller_id != null &&
+      user.resellerId === row.parent_reseller_id &&
+      sameTenant);
   if (!allowed) return new Response("forbidden", { status: 403 });
   return new Response(new Uint8Array(row.receipt_bytes), {
     headers: { "content-type": row.receipt_mime, "cache-control": "private, no-store" },

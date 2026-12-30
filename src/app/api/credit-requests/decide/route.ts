@@ -24,7 +24,11 @@ export async function POST(request: Request) {
   if (!row || row.status !== "pending") return redirectTo(back);
   const allowed =
     (user.role === "admin" && !user.isPlatform && user.tenantId === row.tenant_id && row.parent_reseller_id == null) ||
-    (user.role === "reseller" && user.resellerId === row.parent_reseller_id && user.tenantId === row.tenant_id);
+    (user.role === "reseller" &&
+      user.resellerId != null &&
+      row.parent_reseller_id != null &&
+      user.resellerId === row.parent_reseller_id &&
+      user.tenantId === row.tenant_id);
   if (!allowed) return redirectTo("/");
   await withTransaction(async (q) => {
     await q(`update credit_requests set status = $1, decided_by = $2, decided_at = now() where id = $3 and status = 'pending'`, [
