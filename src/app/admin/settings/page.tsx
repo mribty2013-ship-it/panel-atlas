@@ -5,6 +5,7 @@ import { tenantSettingNumber, readTenantSetting, platformPanelDefault } from "@/
 import { sql } from "@/lib/db";
 import { tenantMacTransferOn } from "@/lib/mac-access";
 import { ensureAppKey } from "@/lib/device-auth";
+import { readStoreTestUntil, storeTestAllowed } from "@/lib/store-access";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
   const user = await getSessionUser();
@@ -27,6 +28,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const platformDefault = platformPanelDefault();
   const macOn = await tenantMacTransferOn(tenantId);
   const classicOn = tenantId ? (await readTenantSetting(tenantId, "classic_lines_enabled")) === "1" : false;
+  const storeTestUntil = await readStoreTestUntil(tenantId);
+  const storeTestOpenNow = Boolean(storeTestUntil);
   const playerCode = tenantId
     ? ((await sql<{ player_code: string | null }>("select player_code from tenants where id = $1", [tenantId]))[0]?.player_code ?? "")
     : "";
@@ -93,6 +96,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <button className="btn secondary" type="submit">Renouveler la clé</button>
         </form>
       </div>
+      <form className="card" action="/api/admin/store-test" method="post" style={{ marginTop: 12 }}>
+        <h2>Mode test boutique</h2>
+        <p className="muted">Ouvre temporairement les boutiques de ce serveur, sans lien personnel. En production, ce mode reste éteint.</p>
+        {storeTestAllowed() ? (
+          <>
+            <label className="row">
+              <input type="checkbox" name="storeTest" value="1" defaultChecked={storeTestOpenNow} />
+              Ouvrir les boutiques en mode test
+            </label>
+            <label className="field">Durée (heures)<input name="hours" type="number" min={1} max={24} defaultValue={2} /></label>
+            <p className="muted">État actuel : {storeTestOpenNow ? `ouvert jusqu'à ${storeTestUntil.slice(0, 16).replace("T", " ")}` : "fermé"}.</p>
+            <button className="btn" type="submit">Enregistrer le mode test</button>
+          </>
+        ) : (
+          <p className="muted">Mode test indisponible sur ce déploiement.</p>
+        )}
+      </form>
       <form className="card" action="/api/admin/classic-lines" method="post" style={{ marginTop: 12 }}>
         <h2>Lignes classiques</h2>
         <p className="muted">Option avancée, désactivée par défaut. Le parcours normal est l&apos;appareil IA Player.</p>
